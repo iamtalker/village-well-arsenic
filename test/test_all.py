@@ -43,6 +43,12 @@ class Text(unittest.TestCase):
         self.assertEqual(m['2015'], [170, 0])
         self.assertTrue(all(17.5 <= 100 * c[1] / c[0] < 22.5 for y, c in m.items() if y != '2015'))
 
+    def test_copied_values(self):
+        self.assertEqual(build.without_copies([{'2015': .02, '2017': .02, '2019': .03}]), [1, 1])
+        a, b = D['no_copies']
+        self.assertIn(f'{100*a/b:.1f}%({a}/{b})', README)
+        self.assertIn(f'47%가 {100*a/b:.0f}%로', PAGE)
+
     def test_totals_and_no_names(self):
         self.assertEqual(sum(c[0] for c in D['year'].values()), D['tests'])
         self.assertTrue(all(re.fullmatch(r'[가-힣]+( [가-힣]+)?', k) for k in D['region']))

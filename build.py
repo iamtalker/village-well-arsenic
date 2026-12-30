@@ -81,6 +81,18 @@ def again(histories):
     return c
 
 
+def without_copies(histories):
+    """앞 검사와 값이 똑같은(0 제외) 짝을 뺀 [넘은 뒤 또 넘음, 넘은 뒤 검사]. 옮겨 적은 기록이 있는지 보려는 것"""
+    c = [0, 0]
+    for v in histories:
+        ys = sorted(v)
+        for p, q in zip(ys, ys[1:]):
+            if int(q) - int(p) <= 3 and v[p] > LIMIT and v[p] != v[q]:
+                c[1] += 1
+                c[0] += v[q] > LIMIT
+    return c
+
+
 def summary(s, t):
     drop = lambda f: [{y: a for y, a in v.items() if f(k, y)} for k, v in s.items()]
     reg = collections.defaultdict(lambda: {'years': {}, 'n': 0, 'ever': 0, 'twice': 0})
@@ -96,6 +108,7 @@ def summary(s, t):
     return {'sites': len(s), 'tests': sum(map(len, s.values())), 'ever': sum(r['ever'] for r in reg.values()), 'twice': sum(r['twice'] for r in reg.values()),
             'again': {'전체': again(s.values()), '밀양 빼고': again(drop(lambda k, y: k[0] != '경남 밀양시')), '2015년 빼고': again(drop(lambda k, y: y != '2015')),
                       '2020년부터': again(drop(lambda k, y: y >= '2020')), '청양 2016년 빼고': again(drop(lambda k, y: (k[0], y) != ('충남 청양군', '2016')))},
+            'no_copies': without_copies(s.values()),
             'tap': {'n': len(t), 'over': sum(a > LIMIT for a in t.values()), 'by_raw': groups},
             'year': {y: [sum(r['years'].get(y, [0, 0])[i] for r in reg.values()) for i in (0, 1)] for y in YEARS},
             'region': {k: {**reg[k], 'years': dict(sorted(reg[k]['years'].items()))} for k in sorted(reg) if reg[k]['n'] >= 5}}
