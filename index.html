@@ -22,9 +22,12 @@ table{border-collapse:collapse;width:100%;max-width:420px;font-size:.95rem}th,td
 <h2>마시는 물은 어땠나</h2>
 <p>원수가 넘었다고 마시는 물이 넘은 것은 아닙니다. 비소를 걸러 내거나 다른 물과 섞어 보낼 수 있기 때문입니다. 2024년에 주민에게 가는 물의 검사에서는 지하수 시설 8,813곳 중 50곳(0.6%)이 기준을 넘었습니다.</p>
 <p>이름과 마을이 같아 원수 기록과 이어진 4,484곳만 보면, 원수가 넘은 적이 있는 245곳에서는 12곳(4.9%), 없는 4,239곳에서는 7곳(0.2%)이 넘었습니다.</p>
+<h2>불소도 되풀이됩니다</h2>
+<p>불소도 땅속 바위에서 녹아 나올 수 있는 물질이라 같은 방법으로 세었습니다. 기준은 1.5 mg/L입니다. 2015~2024년에 원수의 불소가 기준을 넘었던 곳은 다음 검사에서 <strong>43%</strong>(261번 중 111번)가 또 넘었고, 기준 안이던 곳은 0.7%였습니다. 한 번이라도 넘은 곳은 13,273곳 중 328곳이고, 이 가운데 64곳은 비소도 넘은 적이 있습니다.</p>
+<p>비소와 다른 점도 있습니다. 넘은 뒤 한 번 통과한 곳이 그다음에 다시 넘은 것은 112번 중 7번(6%)으로 비소(21%)보다 적었습니다. 2024년 마시는 물에서는 8,813곳 중 28곳(0.3%)이 불소 기준을 넘었습니다.</p>
 <h2>우리 시군은 어땠을까</h2>
 <p><label for="pick">시군 고르기 </label><select id="pick"></select></p>
-<p id="msg"></p><table><thead><tr><th>해</th><th>검사한 시설</th><th>원수가 기준을 넘은 곳</th></tr></thead><tbody id="years"></tbody></table>
+<p id="msg"></p><p id="fl"></p><table><thead><tr><th>해</th><th>검사한 시설</th><th>원수의 비소가 기준을 넘은 곳</th></tr></thead><tbody id="years"></tbody></table>
 <p class="note">마시는 물이 아니라 처리하기 전 물의 결과입니다. 비소는 땅의 성질에서 오는 경우가 많아, 시군이 관리를 잘했는지 견주는 숫자가 아닙니다. 2년에 한 번 검사하는 곳이 많아 해마다 검사한 시설이 다릅니다.</p>
 <h2>해 볼 만한 일</h2>
 <ul><li><strong>이 물을 쓰는 분:</strong> 시군 수도 부서에 두 가지를 물어보세요. 우리 마을 원수에서 비소가 기준을 넘은 적이 있는지, 넘었다면 처리한 물의 비소는 얼마인지입니다. 비소는 <a href="https://stacks.cdc.gov/view/cdc/262091/cdc_262091_DS2.pdf">끓여도 없어지지 않습니다</a>.</li>
@@ -35,6 +38,7 @@ table{border-collapse:collapse;width:100%;max-width:420px;font-size:.95rem}th,td
 <li>옮겨 적다 틀린 값이 있을 수 있습니다. 청양군의 2016년에는 0.2~1.27처럼 유난히 큰 값이 몰려 있습니다. 빼도 되풀이 비율은 같습니다. 밀양시의 2015년은 170곳 모두 기준 안인데 2016년부터는 검사한 해마다 18~22%가 넘어, 2015년을 빼고도 세었고 결과는 같습니다(47%).</li>
 <li>원주시의 2015년과 2017년, 안동시의 2022년과 2024년은 0이 아닌 비소 값이 거의 모두 같습니다. 앞 검사를 옮겨 적었을 수 있습니다. 앞 검사와 값이 똑같은 기록을 전국에서 모두 빼고 세면 47%가 45%로 바뀝니다.</li>
 <li>마시는 물의 결과는 2024년 한 해뿐입니다. 그 뒤 고쳐진 곳이 있을 수 있어 지금 상태는 알 수 없습니다.</li>
+<li>2025년 원수 파일은 불소가 모두 0으로 적혀 있어 불소는 2024년까지만 셌습니다. 청송군은 2018년에만 104곳 중 21곳이 불소 기준을 넘고 앞뒤 검사에서는 0~1곳이라 그해 값이 이상할 수 있습니다. 청송군을 빼면 43%가 47%가 됩니다.</li>
 <li>시설 이름과 주소는 싣지 않습니다.</li></ul>
 <h2>맞는지 확인한 방법</h2>
 <p>밀양의 한 마을 수도에서 2015년에 0.144 mg/L가 나왔다는 <a href="https://m.ohmynews.com/NWS_Web/Mobile/at_pg.aspx?CNTN_CD=A0002154489">보도</a>가 있고, 이 자료에서도 2016년 밀양의 가장 큰 값이 비슷합니다(0.159). 지하수 원수에 먹는물과 같은 기준을 쓴다는 것은 상수원관리규칙 제24조에서 확인했습니다.</p>
@@ -43,8 +47,8 @@ table{border-collapse:collapse;width:100%;max-width:420px;font-size:.95rem}th,td
 fetch('data/result.json').then(r=>r.json()).then(d=>{
 const $=i=>document.getElementById(i),f=n=>n.toLocaleString('ko'),a=d.again['전체'];
 $('again').innerHTML=[['앞 검사에서 기준을 넘은 곳',a[0],a[1]],['앞 검사에서 기준 안이던 곳',a[2],a[3]],['넘은 뒤 한 번 통과한 곳',a[4],a[5]]].map(([t,x,n])=>`<div class="row" title="${f(n)}번 중 ${f(x)}번"><b>${t}</b><div class="bar"><span style="width:${x/n*100}%"></span>${(100*x/n).toFixed(x/n<.1?1:0)}% <small>${f(n)}번 중 ${f(x)}번</small></div></div>`).join('');
-const all='전국 전체',R={[all]:{years:d.year,n:d.sites,ever:d.ever,twice:d.twice},...d.region},s=$('pick');s.innerHTML=Object.keys(R).map(k=>`<option>${k}</option>`).join('');
-const show=()=>{const r=R[s.value];$('msg').textContent=`11년 동안 기록이 있는 시설 ${f(r.n)}곳 가운데 원수의 비소가 한 번이라도 기준을 넘은 곳은 ${f(r.ever)}곳, 두 해 이상 넘은 곳은 ${f(r.twice)}곳입니다.`;
+const F=d.fluoride,all='전국 전체',R={[all]:{years:d.year,n:d.sites,ever:d.ever,twice:d.twice},...d.region},s=$('pick');s.innerHTML=Object.keys(R).map(k=>`<option>${k}</option>`).join('');
+const show=()=>{const r=R[s.value];$('msg').textContent=`11년 동안 기록이 있는 시설 ${f(r.n)}곳 가운데 원수의 비소가 한 번이라도 기준을 넘은 곳은 ${f(r.ever)}곳, 두 해 이상 넘은 곳은 ${f(r.twice)}곳입니다.`;const u=s.value===all?[F.sites,F.ever,F.twice]:F.region[s.value];$('fl').textContent=u?`불소는 2024년까지 시설 ${f(u[0])}곳 가운데 ${f(u[1])}곳이 한 번이라도, ${f(u[2])}곳이 두 해 이상 넘었습니다.`:'불소는 견줄 기록이 적어 싣지 않았습니다.';
 $('years').innerHTML=Object.entries(r.years).map(([y,c])=>`<tr><td>${y}</td><td>${f(c[0])}</td><td>${f(c[1])}</td></tr>`).join('')};
 const q=decodeURIComponent(location.hash.slice(1));if(R[q])s.value=q;s.onchange=()=>{history.replaceState(null,'',s.value===all?location.pathname:'#'+encodeURIComponent(s.value));show()};show()});
 </script></body></html>

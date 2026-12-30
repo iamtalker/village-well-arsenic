@@ -49,6 +49,22 @@ class Text(unittest.TestCase):
         self.assertIn(f'{100*a/b:.1f}%({a}/{b})', README)
         self.assertIn(f'47%가 {100*a/b:.0f}%로', PAGE)
 
+    def test_fluoride(self):
+        F = D['fluoride']
+        for k in ('전체', '청송 빼고'):
+            v = F['again'][k]
+            for s in (f'{100*v[0]/v[1]:.1f}% ({v[0]}/{v[1]})', f'{100*v[2]/v[3]:.2f}% ({v[2]}/{v[3]:,})', f'{100*v[4]/v[5]:.1f}% ({v[4]}/{v[5]})'):
+                self.assertIn(s, README)
+        a, b = F['no_copies']
+        self.assertIn(f'{100*a/b:.1f}%({a}/{b})', README)
+        self.assertIn(f"{F['sites']:,}곳 중 {F['ever']}곳", PAGE)
+        for s in ('261번 중 111번', '112번 중 7번', '8,813곳 중 28곳', '43%가 47%가'):
+            self.assertIn(s, PAGE)
+        self.assertEqual(F['tap'], {'n': 8813, 'over': 28})
+        # 샘물 기준 2.0으로 세어도 넘은 곳은 훨씬 자주 또 넘는다
+        v = F['again']['2.0으로']
+        self.assertGreater(v[0] / v[1], 30 * v[2] / v[3])
+
     def test_totals_and_no_names(self):
         self.assertEqual(sum(c[0] for c in D['year'].values()), D['tests'])
         self.assertTrue(all(re.fullmatch(r'[가-힣]+( [가-힣]+)?', k) for k in D['region']))
@@ -57,12 +73,19 @@ class Text(unittest.TestCase):
 @unittest.skipUnless(RAW, '원자료 없음')
 class Raw(unittest.TestCase):
     def test_result_is_current(self):
-        d = build.summary(build.sites(), build.tap())
+        d = build.summary(build.sites(), build.tap()) | {'fluoride': build.fluoride(build.sites('불소'), build.tap('불소'))}
         self.assertEqual(json.loads(json.dumps(d)), D)
 
     def test_overlapping_files_agree(self):
         f = lambda n: {(r['검사년도'], r['지역'], r['소규모수도시설명'], r['측정지점주소'], build.number(r['비소'])) for r in build.read(n) if r['검사년도'] < '2022'}
         self.assertEqual(f('raw2022'), f('raw2023'))
+
+    def test_fluoride_gaps(self):
+        self.assertTrue(all(build.number(r['불소']) in (0, None) for r in build.read('raw2025')))
+        a, s = build.sites(), build.sites('불소')
+        self.assertEqual(sum(max(v.values()) > 1.5 and max(a.get(k, {0: 0}).values()) > .01 for k, v in s.items()), 64)
+        c = {y: [v[y] > 1.5 for k, v in s.items() if k[0] == '경북 청송군' and y in v] for y in ('2016', '2018', '2020')}
+        self.assertEqual([(sum(v), len(v)) for v in c.values()], [(0, 96), (21, 104), (1, 103)])
 
     def test_miryang_max_2016(self):
         s = build.sites()

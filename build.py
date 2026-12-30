@@ -1,4 +1,4 @@
-"""시설마다 해마다의 원수 비소를 잇고, 시군별 합계만 data/result.json에 적는다. 시설 이름과 주소는 싣지 않는다."""
+"""시설마다 해마다의 원수 비소와 불소를 잇고, 시군별 합계만 data/result.json에 적는다. 시설 이름과 주소는 싣지 않는다."""
 import collections
 import csv
 import io
@@ -8,6 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 LIMIT = 0.01  # mg/L. 지하수 원수 기준은 먹는물 기준과 같다(상수원관리규칙 제24조제1항제4호)
+FLUORIDE = 1.5  # mg/L. 먹는물 수질기준 별표 1 제2호나목. 2.0은 샘물·염지하수의 기준이다
 YEARS = [str(y) for y in range(2015, 2026)]
 SOURCE = {y: 'raw2022' for y in YEARS[:8]} | {'2023': 'raw2023', '2024': 'raw2024', '2025': 'raw2025'}
 SHORT = {'강원특별자치도': '강원', '강원도': '강원', '경기도': '경기', '경상남도': '경남', '경상북도': '경북', '전라남도': '전남',
@@ -43,33 +44,35 @@ def number(x):
         return None
 
 
-def sites():
-    """{(시군, 이름, 마을): {해: 비소}}. 같은 해에 여러 줄이면 큰 값."""
+def sites(col='비소'):
+    """{(시군, 이름, 마을): {해: 값}}. 같은 해에 여러 줄이면 큰 값."""
     out = collections.defaultdict(dict)
     for name in sorted(set(SOURCE.values())):
         for r in read(name):
-            y, a = r['검사년도'][:4], number(r['비소'])
+            y, a = r['검사년도'][:4], number(r[col])
+            if col == '불소' and y == '2025':  # 이 해의 불소는 모두 0이라 쓰지 않는다
+                continue
             if SOURCE.get(y) == name and r['수원'].strip() == '지하수' and a is not None:
                 k = (region(r['지역'], r['측정지점주소']), re.sub(r'\s', '', r['소규모수도시설명']), village(r['측정지점주소']))
                 out[k][y] = max(a, out[k].get(y, 0))
     return out
 
 
-def tap():
+def tap(col='비소'):
     out = {}
     for r in read('tap2024'):
         if r['수원'].strip() == '지하수':
             k = (region(r['수도사업자'], r['소재지']), re.sub(r'\s', '', r['시설명']), village(r['소재지']))
-            out[k] = max(number(r['비소']) or 0, out.get(k, 0))
+            out[k] = max(number(r[col]) or 0, out.get(k, 0))
     return out
 
 
-def again(histories):
+def again(histories, limit=LIMIT):
     """3년 안의 다음 검사: [넘은 뒤 또 넘음, 넘은 뒤 검사, 통과 뒤 넘음, 통과 뒤 검사, 넘고-통과-또 넘음, 넘고-통과 뒤 검사]"""
     c = [0] * 6
     for v in histories:
         ys = sorted(v)
-        hit = [v[y] > LIMIT for y in ys]
+        hit = [v[y] > limit for y in ys]
         for i in range(len(ys) - 1):
             if int(ys[i + 1]) - int(ys[i]) <= 3:
                 j = 0 if hit[i] else 2
@@ -81,15 +84,15 @@ def again(histories):
     return c
 
 
-def without_copies(histories):
+def without_copies(histories, limit=LIMIT):
     """앞 검사와 값이 똑같은(0 제외) 짝을 뺀 [넘은 뒤 또 넘음, 넘은 뒤 검사]. 옮겨 적은 기록이 있는지 보려는 것"""
     c = [0, 0]
     for v in histories:
         ys = sorted(v)
         for p, q in zip(ys, ys[1:]):
-            if int(q) - int(p) <= 3 and v[p] > LIMIT and v[p] != v[q]:
+            if int(q) - int(p) <= 3 and v[p] > limit and v[p] != v[q]:
                 c[1] += 1
-                c[0] += v[q] > LIMIT
+                c[0] += v[q] > limit
     return c
 
 
@@ -114,11 +117,25 @@ def summary(s, t):
             'region': {k: {**reg[k], 'years': dict(sorted(reg[k]['years'].items()))} for k in sorted(reg) if reg[k]['n'] >= 5}}
 
 
+def fluoride(s, t):
+    reg = collections.defaultdict(lambda: [0, 0, 0])  # [시설, 한 번이라도 넘은 곳, 두 해 이상 넘은 곳]
+    for k, v in s.items():
+        hits = sum(a > FLUORIDE for a in v.values())
+        for i, x in enumerate((1, hits > 0, hits > 1)):
+            reg[k[0]][i] += x
+    A = lambda f, limit=FLUORIDE: again([{y: a for y, a in v.items() if f(k, y)} for k, v in s.items()], limit)
+    return {'sites': len(s), 'tests': sum(map(len, s.values())), 'ever': sum(r[1] for r in reg.values()), 'twice': sum(r[2] for r in reg.values()),
+            'again': {'전체': A(lambda k, y: 1), '청송 빼고': A(lambda k, y: k[0] != '경북 청송군'), '2020년부터': A(lambda k, y: y >= '2020'), '2.0으로': A(lambda k, y: 1, 2.0)},
+            'no_copies': without_copies(s.values(), FLUORIDE), 'tap': {'n': len(t), 'over': sum(a > FLUORIDE for a in t.values())},
+            'region': {k: reg[k] for k in sorted(reg) if reg[k][0] >= 5}}
+
+
 if __name__ == '__main__':
-    d = summary(sites(), tap())
+    d = summary(sites(), tap()) | {'fluoride': fluoride(sites('불소'), tap('불소'))}
     (HERE / 'data').mkdir(exist_ok=True)
     (HERE / 'data/result.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print({k: v for k, v in d.items() if k != 'region'}, len(d['region']))
+    print({k: v for k, v in d.items() if k not in ('region', 'fluoride')}, len(d['region']))
+    print({k: v for k, v in d['fluoride'].items() if k != 'region'})
     for k, v in d['again'].items():
         print(k, f'{100*v[0]/v[1]:.1f}% {100*v[2]/v[3]:.2f}% {100*v[4]/v[5]:.1f}%')
     top = sorted(d['region'].items(), key=lambda x: -x[1]['twice'])[:6]; print([(k, v['n'], v['ever'], v['twice']) for k, v in top])
