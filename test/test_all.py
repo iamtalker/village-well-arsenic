@@ -65,6 +65,18 @@ class Text(unittest.TestCase):
         v = F['again']['2.0으로']
         self.assertGreater(v[0] / v[1], 30 * v[2] / v[3])
 
+    def test_passes(self):
+        c = build.passes([{'2015': .02, '2016': 0, '2017': .005, '2018': .02}, {'2015': 0, '2020': .02}, {'2015': 0, '2017': .02}])
+        self.assertEqual(c, {'1번': [0, 1], '2번': [1, 1], '3번 이상': [0, 0], '넘은 적 없음': [1, 1], '방금 0, 넘은 적 있음': [0, 1], '방금 0, 넘은 적 없음': [1, 1]})
+        for v in D['passes'].values():
+            for k in ('1번', '2번', '3번 이상', '넘은 적 없음'):
+                x, n = v[k]
+                self.assertIn(f'{100*x/n:.1f}% ({x:,}/{n:,})', README)
+        for x, n in (D['passes']['전체'][k] for k in ('2번', '3번 이상', '방금 0, 넘은 적 있음')):
+            self.assertIn(f'{n}번 중 {x}번', PAGE)
+        x, n = D['passes']['전체']['방금 0, 넘은 적 없음']
+        self.assertIn(f'{100*x/n:.1f}%({x}/{n:,})', README)
+
     def test_totals_and_no_names(self):
         self.assertEqual(sum(c[0] for c in D['year'].values()), D['tests'])
         self.assertTrue(all(re.fullmatch(r'[가-힣]+( [가-힣]+)?', k) for k in D['region']))

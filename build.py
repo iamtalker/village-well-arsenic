@@ -84,6 +84,25 @@ def again(histories, limit=LIMIT):
     return c
 
 
+def passes(histories, limit=LIMIT):
+    """3년 안의 다음 검사가 넘은 수 [넘음, 검사]. 마지막으로 넘은 뒤 몇 번 잇달아 통과했는지와, 방금 0으로 나온 곳이 전에 넘은 적이 있는지로 나눈다."""
+    c = {k: [0, 0] for k in ('1번', '2번', '3번 이상', '넘은 적 없음', '방금 0, 넘은 적 있음', '방금 0, 넘은 적 없음')}
+    for v in histories:
+        ys = sorted(v)
+        hit = [v[y] > limit for y in ys]
+        for i in range(len(ys) - 1):
+            if hit[i] or int(ys[i + 1]) - int(ys[i]) > 3:
+                continue
+            n = next((k for k, h in enumerate(reversed(hit[:i + 1])) if h), None)
+            keys = ['넘은 적 없음' if n is None else f'{n}번' if n < 3 else '3번 이상']
+            if v[ys[i]] == 0:
+                keys.append('방금 0, 넘은 적 ' + ('없음' if n is None else '있음'))
+            for k in keys:
+                c[k][0] += hit[i + 1]
+                c[k][1] += 1
+    return c
+
+
 def without_copies(histories, limit=LIMIT):
     """앞 검사와 값이 똑같은(0 제외) 짝을 뺀 [넘은 뒤 또 넘음, 넘은 뒤 검사]. 옮겨 적은 기록이 있는지 보려는 것"""
     c = [0, 0]
@@ -112,6 +131,7 @@ def summary(s, t):
             'again': {'전체': again(s.values()), '밀양 빼고': again(drop(lambda k, y: k[0] != '경남 밀양시')), '2015년 빼고': again(drop(lambda k, y: y != '2015')),
                       '2020년부터': again(drop(lambda k, y: y >= '2020')), '청양 2016년 빼고': again(drop(lambda k, y: (k[0], y) != ('충남 청양군', '2016')))},
             'no_copies': without_copies(s.values()),
+            'passes': {'전체': passes(s.values()), '밀양 빼고': passes(drop(lambda k, y: k[0] != '경남 밀양시'))},
             'tap': {'n': len(t), 'over': sum(a > LIMIT for a in t.values()), 'by_raw': groups},
             'year': {y: [sum(r['years'].get(y, [0, 0])[i] for r in reg.values()) for i in (0, 1)] for y in YEARS},
             'region': {k: {**reg[k], 'years': dict(sorted(reg[k]['years'].items()))} for k in sorted(reg) if reg[k]['n'] >= 5}}
