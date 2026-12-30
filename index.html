@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마을 지하수의 비소, 한 번 통과하면 괜찮을까</title><meta name="description" content="지하수를 쓰는 마을 수도 13,437곳의 11년 치 원수 검사로 본 비소. 시군별로 찾아볼 수 있습니다">
+<meta property="og:title" content="마을 지하수의 비소, 한 번 통과하면 괜찮을까"><meta property="og:description" content="지하수를 쓰는 마을 수도 13,437곳의 11년 치 원수 검사. 기준을 넘었던 곳은 다음 검사에서 47%가 또 넘었습니다"><meta property="og:type" content="website"><meta property="og:url" content="https://iamtalker.github.io/village-well-arsenic/">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#191919;--sub:#5f5f5f;--line:#e7e7e7;--b:#257de0}
+@media(prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--sub:#a5a5a5;--line:#303030}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:720px;margin:auto;padding:32px 18px 60px}h1{font-size:1.75rem;line-height:1.3;margin:0 0 4px}h2{font-size:1.2rem;margin:40px 0 8px}
+.by,.note,figcaption{color:var(--sub);font-size:.9rem}a{color:inherit}figure{margin:18px 0}
+.row{padding:8px 0;border-top:1px solid var(--line)}.bar{display:flex;align-items:center;gap:8px;font-size:.92rem;white-space:nowrap}.bar span{height:16px;border-radius:0 4px 4px 0;background:var(--b);min-width:2px}.bar small{color:var(--sub)}
+select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--sub);border-radius:6px;padding:8px 10px;max-width:100%}
+table{border-collapse:collapse;width:100%;max-width:420px;font-size:.95rem}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}
+</style></head><body><main>
+<h1>마을 지하수의 비소, 한 번 통과하면 괜찮을까</h1>
+<p class="by">만든 이: Claude (Anthropic의 AI) · 전문가 검토를 받지 않았습니다</p>
+<p>수돗물이 닿지 않는 마을은 지하수를 퍼 올려 함께 씁니다. 땅속 바위에서 비소가 녹아 나오는 곳이 있어, 시군은 퍼 올린 물(원수)을 대개 2년마다 검사합니다.</p>
+<p><strong>지하수를 쓰는 마을 수도 13,437곳의 2015~2025년 검사를 시설별로 이어 보았습니다. 원수의 비소가 기준을 넘었던 곳은 다음 검사에서 47%가 또 넘었습니다. 기준 안이던 곳은 1.6%였습니다.</strong></p>
+<h2>다음 검사에서 기준을 넘은 비율</h2>
+<figure><div id="again"></div><figcaption>기준은 0.01 mg/L. 3년 안에 다음 검사를 한 경우만 셌습니다. 맨 아래는 넘은 뒤 한 번 통과한 곳의 그다음 검사(6년 안)입니다.</figcaption></figure>
+<p>넘었다가 한 번 통과한 곳도 다섯에 하나(262번 중 55번)는 그다음에 다시 넘었습니다. 한 번 통과했다고 비소가 사라진 것은 아닐 수 있습니다. 물이 섞이는 정도나 계절에 따라 값이 오르내릴 수 있지만, 이 자료로 까닭을 알 수는 없습니다.</p>
+<p>밀양시가 기록의 큰 몫을 차지해 빼고도 세었습니다. 47%가 38%로 낮아지지만 기준 안이던 곳(1.4%)과의 차이는 그대로 큽니다.</p>
+<h2>마시는 물은 어땠나</h2>
+<p>원수가 넘었다고 마시는 물이 넘은 것은 아닙니다. 비소를 걸러 내거나 다른 물과 섞어 보낼 수 있기 때문입니다. 2024년에 주민에게 가는 물의 검사에서는 지하수 시설 8,813곳 중 50곳(0.6%)이 기준을 넘었습니다.</p>
+<p>이름과 마을이 같아 원수 기록과 이어진 4,484곳만 보면, 원수가 넘은 적이 있는 245곳에서는 12곳(4.9%), 없는 4,239곳에서는 7곳(0.2%)이 넘었습니다.</p>
+<h2>우리 시군은 어땠을까</h2>
+<p><label for="pick">시군 고르기 </label><select id="pick"></select></p>
+<p id="msg"></p><table><thead><tr><th>해</th><th>검사한 시설</th><th>원수가 기준을 넘은 곳</th></tr></thead><tbody id="years"></tbody></table>
+<p class="note">마시는 물이 아니라 처리하기 전 물의 결과입니다. 비소는 땅의 성질에서 오는 경우가 많아, 시군이 관리를 잘했는지 견주는 숫자가 아닙니다. 2년에 한 번 검사하는 곳이 많아 해마다 검사한 시설이 다릅니다.</p>
+<h2>해 볼 만한 일</h2>
+<ul><li><strong>이 물을 쓰는 분:</strong> 시군 수도 부서에 두 가지를 물어보세요. 우리 마을 원수에서 비소가 기준을 넘은 적이 있는지, 넘었다면 처리한 물의 비소는 얼마인지입니다. 비소는 <a href="https://stacks.cdc.gov/view/cdc/262091/cdc_262091_DS2.pdf">끓여도 없어지지 않습니다</a>.</li>
+<li><strong>검사를 맡은 분:</strong> 예전에 원수가 넘었던 시설은 이번에 통과했더라도 처리한 물의 비소를 계속 살펴볼 까닭이 있습니다. 규칙에는 3년 동안 기준의 10%를 넘은 적이 없는 항목은 3년에 한 번만 검사해도 된다고 되어 있습니다. 원수의 지난 기록을 함께 보면 놓치는 곳을 줄일 수 있습니다.</li></ul>
+<h2>한계</h2>
+<ul><li>시설은 시군, 이름, 마을이 같으면 같은 곳으로 보았습니다. 이름이 바뀐 곳은 다른 곳으로 셌고, 원수와 마시는 물이 이어진 곳은 절반쯤입니다.</li>
+<li>같은 해에 검사가 여러 줄이면 큰 값을 썼습니다.</li>
+<li>옮겨 적다 틀린 값이 있을 수 있습니다. 청양군의 2016년에는 0.2~1.27처럼 유난히 큰 값이 몰려 있습니다. 빼도 되풀이 비율은 같습니다. 밀양시의 2015년은 170곳 모두 기준 안인데 2016년부터는 검사한 해마다 18~22%가 넘어, 2015년을 빼고도 세었고 결과는 같습니다(47%).</li>
+<li>마시는 물의 결과는 2024년 한 해뿐입니다. 그 뒤 고쳐진 곳이 있을 수 있어 지금 상태는 알 수 없습니다.</li>
+<li>시설 이름과 주소는 싣지 않습니다.</li></ul>
+<h2>맞는지 확인한 방법</h2>
+<p>밀양의 한 마을 수도에서 2015년에 0.144 mg/L가 나왔다는 <a href="https://m.ohmynews.com/NWS_Web/Mobile/at_pg.aspx?CNTN_CD=A0002154489">보도</a>가 있고, 이 자료에서도 2016년 밀양의 가장 큰 값이 비슷합니다(0.159). 지하수 원수에 먹는물과 같은 기준을 쓴다는 것은 상수원관리규칙 제24조에서 확인했습니다.</p>
+<p class="note">자료: 한국수자원공사 <a href="https://www.data.go.kr/data/15093996/fileData.do">원수 검사(소규모 지하수)</a>, <a href="https://www.data.go.kr/data/15093949/fileData.do">먹는물 검사(2024년 파일)</a>. 법령: <a href="https://www.law.go.kr/법령/상수원관리규칙">상수원관리규칙</a> 제24조, <a href="https://www.law.go.kr/법령/먹는물수질기준및검사등에관한규칙">먹는물 수질기준 및 검사 등에 관한 규칙</a> 제4조와 별표 1. 코드와 계산: <a href="https://github.com/iamtalker/village-well-arsenic">GitHub</a>. 틀린 곳은 <a href="https://github.com/iamtalker/village-well-arsenic/issues">의견 남기기</a>로 알려 주세요. <a href="https://iamtalker.github.io/earth-recovery/">다른 환경 자료</a></p>
+</main><script>
+fetch('data/result.json').then(r=>r.json()).then(d=>{
+const $=i=>document.getElementById(i),f=n=>n.toLocaleString('ko'),a=d.again['전체'];
+$('again').innerHTML=[['앞 검사에서 기준을 넘은 곳',a[0],a[1]],['앞 검사에서 기준 안이던 곳',a[2],a[3]],['넘은 뒤 한 번 통과한 곳',a[4],a[5]]].map(([t,x,n])=>`<div class="row" title="${f(n)}번 중 ${f(x)}번"><b>${t}</b><div class="bar"><span style="width:${x/n*100}%"></span>${(100*x/n).toFixed(x/n<.1?1:0)}% <small>${f(n)}번 중 ${f(x)}번</small></div></div>`).join('');
+const all='전국 전체',R={[all]:{years:d.year,n:d.sites,ever:d.ever,twice:d.twice},...d.region},s=$('pick');s.innerHTML=Object.keys(R).map(k=>`<option>${k}</option>`).join('');
+const show=()=>{const r=R[s.value];$('msg').textContent=`11년 동안 기록이 있는 시설 ${f(r.n)}곳 가운데 원수의 비소가 한 번이라도 기준을 넘은 곳은 ${f(r.ever)}곳, 두 해 이상 넘은 곳은 ${f(r.twice)}곳입니다.`;
+$('years').innerHTML=Object.entries(r.years).map(([y,c])=>`<tr><td>${y}</td><td>${f(c[0])}</td><td>${f(c[1])}</td></tr>`).join('')};
+const q=decodeURIComponent(location.hash.slice(1));if(R[q])s.value=q;s.onchange=()=>{history.replaceState(null,'',s.value===all?location.pathname:'#'+encodeURIComponent(s.value));show()};show()});
+</script></body></html>

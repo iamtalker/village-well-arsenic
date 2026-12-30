@@ -1,0 +1,111 @@
+"""시설마다 해마다의 원수 비소를 잇고, 시군별 합계만 data/result.json에 적는다. 시설 이름과 주소는 싣지 않는다."""
+import collections
+import csv
+import io
+import json
+import re
+from pathlib import Path
+
+HERE = Path(__file__).parent
+LIMIT = 0.01  # mg/L. 지하수 원수 기준은 먹는물 기준과 같다(상수원관리규칙 제24조제1항제4호)
+YEARS = [str(y) for y in range(2015, 2026)]
+SOURCE = {y: 'raw2022' for y in YEARS[:8]} | {'2023': 'raw2023', '2024': 'raw2024', '2025': 'raw2025'}
+SHORT = {'강원특별자치도': '강원', '강원도': '강원', '경기도': '경기', '경상남도': '경남', '경상북도': '경북', '전라남도': '전남',
+         '전남광주통합특별시': '전남', '전라북도': '전북', '전북특별자치도': '전북', '충청남도': '충남', '충청북도': '충북'}
+
+
+def region(name, addr=''):
+    name = re.sub(r'\s+', ' ', name).strip()
+    if '군위군' in name or '군위군' in addr:
+        return '대구 군위군'
+    head, _, tail = name.partition(' ')
+    return f'{SHORT[head]} {tail}' if head in SHORT else name.replace('광역시', '')
+
+
+def village(addr):
+    m = re.search(r'(\S+[읍면동])\s*(\S+리)?', re.sub(r'\(.*?\)', '', addr))
+    return (m[1] + (m[2] or '')) if m else ''
+
+
+def read(name):
+    raw = (HERE / 'work' / f'{name}.csv').read_bytes()
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = raw.decode('cp949')
+    return csv.DictReader(io.StringIO(text))
+
+
+def number(x):
+    try:
+        return float((x or '').replace(',', ''))
+    except ValueError:
+        return None
+
+
+def sites():
+    """{(시군, 이름, 마을): {해: 비소}}. 같은 해에 여러 줄이면 큰 값."""
+    out = collections.defaultdict(dict)
+    for name in sorted(set(SOURCE.values())):
+        for r in read(name):
+            y, a = r['검사년도'][:4], number(r['비소'])
+            if SOURCE.get(y) == name and r['수원'].strip() == '지하수' and a is not None:
+                k = (region(r['지역'], r['측정지점주소']), re.sub(r'\s', '', r['소규모수도시설명']), village(r['측정지점주소']))
+                out[k][y] = max(a, out[k].get(y, 0))
+    return out
+
+
+def tap():
+    out = {}
+    for r in read('tap2024'):
+        if r['수원'].strip() == '지하수':
+            k = (region(r['수도사업자'], r['소재지']), re.sub(r'\s', '', r['시설명']), village(r['소재지']))
+            out[k] = max(number(r['비소']) or 0, out.get(k, 0))
+    return out
+
+
+def again(histories):
+    """3년 안의 다음 검사: [넘은 뒤 또 넘음, 넘은 뒤 검사, 통과 뒤 넘음, 통과 뒤 검사, 넘고-통과-또 넘음, 넘고-통과 뒤 검사]"""
+    c = [0] * 6
+    for v in histories:
+        ys = sorted(v)
+        hit = [v[y] > LIMIT for y in ys]
+        for i in range(len(ys) - 1):
+            if int(ys[i + 1]) - int(ys[i]) <= 3:
+                j = 0 if hit[i] else 2
+                c[j + 1] += 1
+                c[j] += hit[i + 1]
+            if i + 2 < len(ys) and int(ys[i + 2]) - int(ys[i]) <= 6 and hit[i] and not hit[i + 1]:
+                c[5] += 1
+                c[4] += hit[i + 2]
+    return c
+
+
+def summary(s, t):
+    drop = lambda f: [{y: a for y, a in v.items() if f(k, y)} for k, v in s.items()]
+    reg = collections.defaultdict(lambda: {'years': {}, 'n': 0, 'ever': 0, 'twice': 0})
+    for k, v in s.items():
+        r, hits = reg[k[0]], sum(a > LIMIT for a in v.values())
+        r['n'] += 1; r['ever'] += hits > 0; r['twice'] += hits > 1
+        for y, a in v.items():
+            c = r['years'].setdefault(y, [0, 0]); c[0] += 1; c[1] += a > LIMIT
+    groups = {'없음': [0, 0], '있음': [0, 0]}  # 2024년까지 원수가 넘은 적: [시설, 2024년 처리한 물도 넘음]
+    for k in s.keys() & t.keys():
+        g = groups['있음' if any(a > LIMIT for y, a in s[k].items() if y <= '2024') else '없음']
+        g[0] += 1; g[1] += t[k] > LIMIT
+    return {'sites': len(s), 'tests': sum(map(len, s.values())), 'ever': sum(r['ever'] for r in reg.values()), 'twice': sum(r['twice'] for r in reg.values()),
+            'again': {'전체': again(s.values()), '밀양 빼고': again(drop(lambda k, y: k[0] != '경남 밀양시')), '2015년 빼고': again(drop(lambda k, y: y != '2015')),
+                      '2020년부터': again(drop(lambda k, y: y >= '2020')), '청양 2016년 빼고': again(drop(lambda k, y: (k[0], y) != ('충남 청양군', '2016')))},
+            'tap': {'n': len(t), 'over': sum(a > LIMIT for a in t.values()), 'by_raw': groups},
+            'year': {y: [sum(r['years'].get(y, [0, 0])[i] for r in reg.values()) for i in (0, 1)] for y in YEARS},
+            'region': {k: {**reg[k], 'years': dict(sorted(reg[k]['years'].items()))} for k in sorted(reg) if reg[k]['n'] >= 5}}
+
+
+if __name__ == '__main__':
+    d = summary(sites(), tap())
+    (HERE / 'data').mkdir(exist_ok=True)
+    (HERE / 'data/result.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print({k: v for k, v in d.items() if k != 'region'}, len(d['region']))
+    for k, v in d['again'].items():
+        print(k, f'{100*v[0]/v[1]:.1f}% {100*v[2]/v[3]:.2f}% {100*v[4]/v[5]:.1f}%')
+    top = sorted(d['region'].items(), key=lambda x: -x[1]['twice'])[:6]; print([(k, v['n'], v['ever'], v['twice']) for k, v in top])
