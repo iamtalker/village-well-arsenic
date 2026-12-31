@@ -22,6 +22,11 @@ class Rules(unittest.TestCase):
         self.assertEqual(build.again([{'2015': .01, '2017': .02}]), [0, 0, 1, 1, 0, 0])
         self.assertEqual(build.again([{'2015': .02, '2016': .02, '2017': .02}]), [2, 2, 0, 0, 0, 0])
 
+    def test_within(self):
+        s = {('가', 1, ''): {'2015': .02, '2016': .02}, ('가', 2, ''): {'2015': 0, '2016': .02}, ('가', 3, ''): {'2015': 0, '2016': 0},
+             ('나', 1, ''): {'2015': .02, '2016': .02}}  # '나'는 견줄 곳이 없어 빠진다
+        self.assertEqual(build.within(s), [1, 1, .5])
+
     def test_village(self):
         self.assertEqual(build.village('강원도 삼척시 원덕읍 노경리 산 120'), '원덕읍노경리')
         self.assertEqual(build.village('부산광역시 북구 금곡동 410'), '금곡동')
@@ -42,6 +47,12 @@ class Text(unittest.TestCase):
         m = D['region']['경남 밀양시']['years']
         self.assertEqual(m['2015'], [170, 0])
         self.assertTrue(all(17.5 <= 100 * c[1] / c[0] < 22.5 for y, c in m.items() if y != '2015'))
+
+    def test_within_text(self):
+        for w, limit in ((D['within'], 3.3), (D['fluoride']['within'], 1.3)):
+            self.assertIn(f'{100*w[1]/w[0]:.0f}%({w[1]}/{w[0]})', README)
+            self.assertEqual(round(100 * w[2] / w[0], 1), limit)
+        self.assertIn('그래도 47%와 3%', PAGE)
 
     def test_copied_values(self):
         self.assertEqual(build.without_copies([{'2015': .02, '2017': .02, '2019': .03}]), [1, 1])

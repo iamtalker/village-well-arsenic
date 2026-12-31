@@ -115,6 +115,21 @@ def without_copies(histories, limit=LIMIT):
     return c
 
 
+def within(s, limit=LIMIT):
+    """같은 시군에서 같은 두 해에 검사한 곳끼리만 견준다. 시군 전체가 재거나 적는 방법이 바뀌어 생긴 되풀이인지 보려는 것.
+    [넘은 뒤 검사, 또 넘음, 같은 무리의 이내였던 곳이 넘은 비율로 기대한 수]. 두 가지가 섞이지 않은 무리는 뺀다."""
+    g = collections.defaultdict(lambda: [0, 0, 0, 0])
+    for k, v in s.items():
+        ys = sorted(v)
+        for p, q in zip(ys, ys[1:]):
+            if int(q) - int(p) <= 3:
+                i = 0 if v[p] > limit else 2
+                g[k[0], p, q][i] += 1
+                g[k[0], p, q][i + 1] += v[q] > limit
+    mixed = [x for x in g.values() if x[0] and x[2]]
+    return [sum(x[0] for x in mixed), sum(x[1] for x in mixed), round(sum(x[0] * x[3] / x[2] for x in mixed), 1)]
+
+
 def summary(s, t):
     drop = lambda f: [{y: a for y, a in v.items() if f(k, y)} for k, v in s.items()]
     reg = collections.defaultdict(lambda: {'years': {}, 'n': 0, 'ever': 0, 'twice': 0})
@@ -130,7 +145,7 @@ def summary(s, t):
     return {'sites': len(s), 'tests': sum(map(len, s.values())), 'ever': sum(r['ever'] for r in reg.values()), 'twice': sum(r['twice'] for r in reg.values()),
             'again': {'전체': again(s.values()), '밀양 빼고': again(drop(lambda k, y: k[0] != '경남 밀양시')), '2015년 빼고': again(drop(lambda k, y: y != '2015')),
                       '2020년부터': again(drop(lambda k, y: y >= '2020')), '청양 2016년 빼고': again(drop(lambda k, y: (k[0], y) != ('충남 청양군', '2016')))},
-            'no_copies': without_copies(s.values()),
+            'no_copies': without_copies(s.values()), 'within': within(s),
             'passes': {'전체': passes(s.values()), '밀양 빼고': passes(drop(lambda k, y: k[0] != '경남 밀양시'))},
             'tap': {'n': len(t), 'over': sum(a > LIMIT for a in t.values()), 'by_raw': groups},
             'year': {y: [sum(r['years'].get(y, [0, 0])[i] for r in reg.values()) for i in (0, 1)] for y in YEARS},
@@ -146,7 +161,7 @@ def fluoride(s, t):
     A = lambda f, limit=FLUORIDE: again([{y: a for y, a in v.items() if f(k, y)} for k, v in s.items()], limit)
     return {'sites': len(s), 'tests': sum(map(len, s.values())), 'ever': sum(r[1] for r in reg.values()), 'twice': sum(r[2] for r in reg.values()),
             'again': {'전체': A(lambda k, y: 1), '청송 빼고': A(lambda k, y: k[0] != '경북 청송군'), '2020년부터': A(lambda k, y: y >= '2020'), '2.0으로': A(lambda k, y: 1, 2.0)},
-            'no_copies': without_copies(s.values(), FLUORIDE), 'tap': {'n': len(t), 'over': sum(a > FLUORIDE for a in t.values())},
+            'no_copies': without_copies(s.values(), FLUORIDE), 'within': within(s, FLUORIDE), 'tap': {'n': len(t), 'over': sum(a > FLUORIDE for a in t.values())},
             'region': {k: reg[k] for k in sorted(reg) if reg[k][0] >= 5}}
 
 
