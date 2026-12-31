@@ -115,6 +115,15 @@ class Nitrate(unittest.TestCase):
         for s in ('67곳', '50곳', '28곳', '15곳', '147곳에서 9곳', '57곳과 2곳', '36곳과 5곳', '12곳과 0곳', '19곳과 8곳', '320곳', '37%', '94%'):
             self.assertIn(s, self.P)
 
+    def test_cut_is_not_natural(self):
+        self.assertEqual(nitrate.edge([(1, 8), (1, 8.1), (2, 10), (2, 10.1), (3, 12), (3, 12.1)], 50)[:2], [2, 2])
+        a, b = self.N['edge']['마을 수도'], self.N['edge']['측정망']
+        self.assertEqual((a[:2], b), ([320, 22], [244, 141, [.43, .77]]))
+        self.assertTrue(b[1] / b[0] > .4 and b[2][0] > .2 and a[2][1] < b[2][0])   # 세기 전에 정한 기준
+        self.assertEqual(self.N['net'][0], 734)
+        for s in ('<td>320</td><td>22</td><td>0.07</td>', '<td>244</td><td>141</td><td>0.58</td>', '0.43~0.77', '734곳'):
+            self.assertIn(s, self.P)
+
     def test_no_names(self):
         self.assertTrue(all(re.fullmatch(r'[가-힣]+( [가-힣]+)?', k) for k in self.N['region']))
 
