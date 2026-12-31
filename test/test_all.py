@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 import build
+import nitrate
 
 D = json.loads((ROOT / 'data/result.json').read_text(encoding='utf-8'))
 PAGE = (ROOT / 'index.html').read_text(encoding='utf-8')
@@ -93,8 +94,36 @@ class Text(unittest.TestCase):
         self.assertTrue(all(re.fullmatch(r'[가-힣]+( [가-힣]+)?', k) for k in D['region']))
 
 
+class Nitrate(unittest.TestCase):
+    N = json.loads((ROOT / 'data/nitrate.json').read_text(encoding='utf-8'))
+    P = (ROOT / 'nitrate.html').read_text(encoding='utf-8')
+
+    def test_edges(self):
+        self.assertEqual(nitrate.around([9, 9.1, 10, 10.1, 11, 11.1], 10, 1), [2, 2])
+        self.assertEqual(nitrate.around([.009, .01, .011], .01, .001), [1, 1])
+        b = nitrate.bins([0, 1, 1.1, 10, 10.1, 16, 16.1, 54])
+        self.assertEqual((b[0], b[1], b[9], b[10], b[15], b[16], sum(b)), (2, 1, 1, 1, 1, 2, 8))
+
+    def test_numbers(self):
+        n = self.N
+        self.assertEqual((n['n'], sum(n['bins']), sum(n['bins'][10:]), n['near'], sum(n['bins'][8:10])), (8814, 8814, 67, 320, 320))
+        for c, x in n['over'].items():
+            self.assertIn(f"| {c} | {x} | {n['around'][c][0]} | {n['around'][c][1]} |", README)
+        self.assertEqual(n['raw_arsenic'], {'2015~2023': [201, 76], '2024': [19, 8]})
+        drop = [1 - b / a for a, b in zip(n['bins'][:9], n['bins'][1:10])]
+        self.assertEqual((round(100 * max(drop)), round(100 * (1 - n['bins'][10] / n['bins'][9]))), (37, 94))
+        for s in ('67곳', '50곳', '28곳', '15곳', '147곳에서 9곳', '57곳과 2곳', '36곳과 5곳', '12곳과 0곳', '19곳과 8곳', '320곳', '37%', '94%'):
+            self.assertIn(s, self.P)
+
+    def test_no_names(self):
+        self.assertTrue(all(re.fullmatch(r'[가-힣]+( [가-힣]+)?', k) for k in self.N['region']))
+
+
 @unittest.skipUnless(RAW, '원자료 없음')
 class Raw(unittest.TestCase):
+    def test_nitrate_is_current(self):
+        self.assertEqual(json.loads(json.dumps(nitrate.main())), json.loads((ROOT / 'data/nitrate.json').read_text(encoding='utf-8')))
+
     def test_result_is_current(self):
         d = build.summary(build.sites(), build.tap()) | {'fluoride': build.fluoride(build.sites('불소'), build.tap('불소'))}
         self.assertEqual(json.loads(json.dumps(d)), D)
