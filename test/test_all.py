@@ -116,12 +116,19 @@ class Nitrate(unittest.TestCase):
             self.assertIn(s, self.P)
 
     def test_cut_is_not_natural(self):
-        self.assertEqual(nitrate.edge([(1, 8), (1, 8.1), (2, 10), (2, 10.1), (3, 12), (3, 12.1)], 50)[:2], [2, 2])
+        self.assertEqual(nitrate.edge([(1, 8), (1, 8.1), (2, 10), (2, 10.1), (3, 12), (3, 12.1)], times=50)[:2], [2, 2])
+        self.assertEqual(nitrate.edge([(1, .008), (1, .009), (2, .01), (2, .011), (3, .012), (3, .013)], .01, 50)[:2], [2, 2])
+        r, w = self.N['edge']['원수 비소'], self.N['edge']['측정망 비소']
+        self.assertEqual((r, w), ([579, 182, [.26, .37]], [109, 83, [.55, 1.06]]))
+        self.assertLess(r[2][1], w[2][0])   # 세기 전에 정한 기준
+        for t in (PAGE, README):
+            for s in ('579번', '182번', '109번과 83번', '0.31배', '0.76배'):
+                self.assertIn(s, t)
         a, b = self.N['edge']['마을 수도'], self.N['edge']['측정망']
-        self.assertEqual((a[:2], b), ([320, 22], [244, 141, [.43, .77]]))
+        self.assertEqual((a[:2], b), ([320, 22], [244, 141, [.44, .76]]))
         self.assertTrue(b[1] / b[0] > .4 and b[2][0] > .2 and a[2][1] < b[2][0])   # 세기 전에 정한 기준
         self.assertEqual(self.N['net'][0], 734)
-        for s in ('<td>320</td><td>22</td><td>0.07</td>', '<td>244</td><td>141</td><td>0.58</td>', '0.43~0.77', '734곳'):
+        for s in ('<td>320</td><td>22</td><td>0.07</td>', '<td>244</td><td>141</td><td>0.58</td>', '0.44~0.76', '734곳'):
             self.assertIn(s, self.P)
 
     def test_no_names(self):

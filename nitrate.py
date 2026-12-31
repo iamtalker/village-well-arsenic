@@ -26,22 +26,23 @@ def bins(values, top=16):
     return out
 
 
-def network():
-    """국가지하수관리측정망의 [측정소, 질산성질소]. 나라가 재는 관정이라 마시는 물 기준을 통과할 까닭이 없다. '불검출'은 0, 못 잰 것은 뺀다."""
+def network(col=5):
+    """국가지하수관리측정망의 [측정소, 값]. 5는 질산성질소, 7은 비소 칸이다. 나라가 재는 관정이라 마시는 물 기준을 통과할 까닭이 없다. '불검출'은 0, 못 잰 것은 뺀다."""
     for y in (2020, 2022, 2024):
         for r in list(csv.reader(io.StringIO((HERE / 'work' / f'net{y}.csv').read_bytes().decode('cp949'))))[1:]:
-            v = 0.0 if r[5].strip() == '불검출' else number(r[5].strip())
+            v = 0.0 if r[col].strip() == '불검출' else number(r[col].strip())
             if v is not None:
                 yield r[0], v
 
 
-def edge(pairs, times=2000):
-    """8 넘고 10 이하, 10 넘고 12 이하, 뒤를 앞으로 나눈 비율의 95% 범위. 같은 측정소를 통째로 다시 뽑는다."""
+def edge(pairs, limit=10, times=2000):
+    """기준의 0.8배 넘고 기준 이하, 기준 넘고 1.2배 이하(질산성질소는 8~10과 10~12), 뒤를 앞으로 나눈 비율의 95% 범위. 같은 측정소를 통째로 다시 뽑는다."""
     g = collections.defaultdict(lambda: [0, 0])
     for k, v in pairs:
-        g[k][0] += 8 + 1e-9 < v <= 10 + 1e-9
-        g[k][1] += 10 + 1e-9 < v <= 12 + 1e-9
-    q, rnd = list(g.values()), random.Random(1)
+        x = v / limit * 10
+        g[k][0] += 8 + 1e-6 < x <= 10 + 1e-6
+        g[k][1] += 10 + 1e-6 < x <= 12 + 1e-6
+    q, rnd = [x for x in g.values() if any(x)], random.Random(1)
     s = sorted(sum(x[1] for x in z) / max(1, sum(x[0] for x in z)) for z in (rnd.choices(q, k=len(q)) for _ in range(times)))
     return [sum(x[0] for x in q), sum(x[1] for x in q), [round(s[int(times * .025)], 2), round(s[int(times * .975)], 2)]]
 
@@ -59,7 +60,7 @@ def main():
     return {'n': len(rows), 'over': {c: sum(v > l for v in get(c)) for c, l in LIMITS.items()},
             'around': {c: around(get(c), l, STEP[c]) for c, l in LIMITS.items()},
             'raw_arsenic': {'2015~2023': around(old, .01, .001), '2024': around(raw, .01, .001)},
-            'edge': {'마을 수도': edge(enumerate(n)), '측정망': edge(net)}, 'net': [len({k for k, _ in net}), len(net), sum(v > 10 for _, v in net)],
+            'edge': {'마을 수도': edge(enumerate(n)), '측정망': edge(net), '원수 비소': edge([(k, a) for k, v in sites('비소').items() for a in v.values()], .01), '측정망 비소': edge(network(7), .01)}, 'net': [len({k for k, _ in net}), len(net), sum(v > 10 for _, v in net)],
             'bins': bins(n), 'near': sum(8 < v <= 10 for v in n), 'median': statistics.median(n), 'max': max(n),
             # 시군: [시설, 가운데값, 8 넘고 10 이하, 10 넘음]
             'region': {k: [len(v), round(statistics.median(v), 1), sum(8 < x <= 10 for x in v), sum(x > 10 for x in v)]
