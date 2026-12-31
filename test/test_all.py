@@ -115,6 +115,20 @@ class Nitrate(unittest.TestCase):
         for s in ('67곳', '50곳', '28곳', '15곳', '147곳에서 9곳', '57곳과 2곳', '36곳과 5곳', '12곳과 0곳', '19곳과 8곳', '320곳', '37%', '94%'):
             self.assertIn(s, self.P)
 
+    def test_later(self):
+        w = {('가', '암반'): {2020: 9, 2022: 11, 2024: 5}, ('나', '충적'): {2020: 5, 2024: 20}, ('다', '충적'): {2022: 5, 2024: 10}}
+        got = nitrate.later(w, 50)
+        self.assertEqual({k: v[:2] for k, v in got.items()}, {'8~10': [1, 1], '10 넘음': [0, 1], '5 이하': [0, 1]})
+        L = self.N['later']
+        self.assertEqual({k: v[:2] for k, v in L.items()}, {'5 이하': [17, 2075], '5~8': [16, 217], '8~10': [21, 68], '10 넘음': [95, 140]})
+        self.assertEqual(L['8~10'][2], [19, 43])
+        self.assertGreater(L['8~10'][2][0], L['5 이하'][2][1])   # 세기 전에 정한 기준
+        for x, n, _ in L.values():
+            self.assertIn(f'{n:,}번 중 {x}번', self.P)
+            self.assertIn(f'({x}/{n:,}', README)
+        for k, s in (('5~8', '7%'), ('8~10', '31%'), ('10 넘음', '68%')):
+            self.assertEqual(f'{100 * L[k][0] / L[k][1]:.0f}%', s)
+
     def test_cut_is_not_natural(self):
         self.assertEqual(nitrate.edge([(1, 8), (1, 8.1), (2, 10), (2, 10.1), (3, 12), (3, 12.1)], times=50)[:2], [2, 2])
         self.assertEqual(nitrate.edge([(1, .008), (1, .009), (2, .01), (2, .011), (3, .012), (3, .013)], .01, 50)[:2], [2, 2])

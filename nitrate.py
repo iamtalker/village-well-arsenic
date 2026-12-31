@@ -47,6 +47,34 @@ def edge(pairs, limit=10, times=2000):
     return [sum(x[0] for x in q), sum(x[1] for x in q), [round(s[int(times * .025)], 2), round(s[int(times * .975)], 2)]]
 
 
+def wells():
+    """측정망의 {(측정소, 암반·충적 등): {해: 그해 첫 질산성질소 값}}"""
+    out = collections.defaultdict(dict)
+    for y in (2020, 2022, 2024):
+        rows = list(csv.reader(io.StringIO((HERE / 'work' / f'net{y}.csv').read_bytes().decode('cp949'))))[1:]
+        for r in sorted(rows, key=lambda r: r[2]):
+            v = 0.0 if r[5].strip() == '불검출' else number(r[5].strip())
+            if v is not None:
+                out[r[0], r[1].strip()].setdefault(y, v)
+    return out
+
+
+def later(histories, times=2000):
+    """앞 해의 값으로 나누어, 2년 뒤 10을 넘은 [수, 관정, 95% 범위(%)]. 같은 측정소를 통째로 다시 뽑는다."""
+    names, g = ('5 이하', '5~8', '8~10', '10 넘음'), collections.defaultdict(lambda: collections.defaultdict(list))
+    for (place, _), v in histories.items():
+        for y in v:
+            if y + 2 in v:
+                g[names[sum(v[y] > x for x in (5, 8, 10))]][place].append(v[y + 2] > 10)
+    out = {}
+    for k in names:
+        q, rnd = list(g[k].values()), random.Random(1)
+        if q:
+            s = sorted(sum(map(sum, z)) / sum(map(len, z)) for z in (rnd.choices(q, k=len(q)) for _ in range(times)))
+            out[k] = [sum(map(sum, q)), sum(map(len, q)), [round(100 * s[int(times * x)]) for x in (.025, .975)]]
+    return out
+
+
 def main():
     rows = [r for r in read('tap2024') if r['수원'].strip() == '지하수']
     get = lambda c: [v for r in rows if (v := number(r[c])) is not None]
@@ -61,6 +89,7 @@ def main():
             'around': {c: around(get(c), l, STEP[c]) for c, l in LIMITS.items()},
             'raw_arsenic': {'2015~2023': around(old, .01, .001), '2024': around(raw, .01, .001)},
             'edge': {'마을 수도': edge(enumerate(n)), '측정망': edge(net), '원수 비소': edge([(k, a) for k, v in sites('비소').items() for a in v.values()], .01), '측정망 비소': edge(network(7), .01)}, 'net': [len({k for k, _ in net}), len(net), sum(v > 10 for _, v in net)],
+            'later': later(wells()),
             'bins': bins(n), 'near': sum(8 < v <= 10 for v in n), 'median': statistics.median(n), 'max': max(n),
             # 시군: [시설, 가운데값, 8 넘고 10 이하, 10 넘음]
             'region': {k: [len(v), round(statistics.median(v), 1), sum(8 < x <= 10 for x in v), sum(x > 10 for x in v)]
